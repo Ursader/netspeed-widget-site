@@ -1,0 +1,393 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetSpeed Widget â€” live network speed for Windows 11</title>
+<meta name="description" content="A tiny floating network speed monitor for Windows 11. Native Win32, about 2 MB of RAM, 12 themes, taskbar and tray readouts.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231e1e22'/><path d='M10 6v14M5 15l5 6 5-6' stroke='%234cc2ff' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M22 26V12M17 17l5-6 5 6' stroke='%23ffaa46' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+  :root {
+    --bg: #0f1014; --panel: #17181d; --line: #2a2c34; --text: #e9e9ee; --muted: #9a9ca8;
+    --down: #4cc2ff; --up: #ffaa46; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif; }
+  a { color: var(--down); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
+  code, pre { font-family: "Cascadia Code", Consolas, monospace; font-size: 14px; }
+  code { background: #23252c; padding: 2px 6px; border-radius: 6px; }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; margin: 0; }
+  pre code { background: none; padding: 0; }
+
+  /* nav */
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--text); }
+  .brand svg { width: 28px; height: 28px; }
+  nav .links { display: flex; gap: 22px; font-size: 15px; }
+  nav .links a { color: var(--muted); }
+  nav .links a:hover { color: var(--text); text-decoration: none; }
+
+  /* hero */
+  .hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; padding: 56px 0 80px; }
+  h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.1; margin: 0 0 18px; letter-spacing: -0.02em; }
+  h1 .d { color: var(--down); } h1 .u { color: var(--up); }
+  .lede { font-size: 19px; color: var(--muted); margin: 0 0 28px; max-width: 34em; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 10px; font-weight: 600; font-size: 15px; }
+  .btn.primary { background: var(--down); color: #08131a; }
+  .btn.ghost { border: 1px solid var(--line); color: var(--text); }
+  .btn:hover { text-decoration: none; filter: brightness(1.08); }
+  .fine { color: var(--muted); font-size: 13px; margin-top: 14px; }
+
+  /* desktop mock */
+  .desk { position: relative; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; border: 1px solid var(--line);
+    background: radial-gradient(120% 90% at 20% 10%, #4a6fb0 0%, #6f5d9e 45%, #b0728a 100%); box-shadow: 0 30px 80px #0008; }
+  .desk .taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 13%; background: #1c1a26ee;
+    display: flex; align-items: center; justify-content: flex-end; gap: 18px; padding: 0 18px; backdrop-filter: blur(8px); }
+  .desk .tb-icons { display: flex; gap: 12px; opacity: .8; }
+  .desk .tb-icons i { width: 14px; height: 14px; border-radius: 3px; background: #ffffff44; display: block; }
+  .desk .clock { color: #fff; font-size: 11px; text-align: right; line-height: 1.3; }
+  .desk .card-pos { position: absolute; right: 7%; bottom: 20%; }
+
+  /* the widget itself, themable via CSS variables */
+  .widget { --w-bg: #1e1e22; --w-bo: .86; --w-border: #4e4e56; --w-bdo: .86; --w-r: 12px;
+    --w-val: #f0f0f3; --w-unit: #a0a0a8; --w-down: #4cc2ff; --w-up: #ffaa46; --w-font: "Segoe UI"; --w-weight: 600;
+    position: relative; width: 180px; height: 48px; border-radius: var(--w-r);
+    display: flex; flex-direction: column; justify-content: center; padding: 0 12px; gap: 0;
+    font-family: var(--w-font), "Segoe UI", sans-serif; transition: border-radius .3s; }
+  .widget::before { content: ""; position: absolute; inset: 0; border-radius: inherit;
+    background: var(--w-bg); opacity: var(--w-bo); transition: background .3s, opacity .3s; }
+  .widget::after { content: ""; position: absolute; inset: 0; border-radius: inherit;
+    border: 1px solid var(--w-border); opacity: var(--w-bdo); transition: border-color .3s; }
+  .widget.big { transform: scale(1.5); transform-origin: right bottom; }
+  .row { position: relative; z-index: 1; display: grid; grid-template-columns: 14px 1fr 40px; align-items: center; height: 18px; }
+  .row svg { width: 9px; height: 12px; }
+  .row .num { text-align: right; color: var(--w-val); font-weight: var(--w-weight); font-size: 15px;
+    font-variant-numeric: tabular-nums; padding-right: 5px; transition: color .3s; }
+  .row .unit { color: var(--w-unit); font-size: 12.5px; font-weight: var(--w-weight); transition: color .3s; }
+  .row.dn svg { stroke: var(--w-down); } .row.upr svg { stroke: var(--w-up); }
+  .row svg { transition: stroke .3s; overflow: visible; }
+
+  section { padding: 72px 0; border-top: 1px solid #1d1e24; }
+  h2 { font-size: 30px; margin: 0 0 10px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 36px; max-width: 42em; }
+
+  /* features */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .feat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .feat h3 { margin: 0 0 6px; font-size: 17px; }
+  .feat p { margin: 0; color: var(--muted); font-size: 15px; }
+  .feat .ic { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; margin-bottom: 14px; background: #23252c; }
+  .feat .ic svg { width: 18px; height: 18px; stroke: var(--down); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* themes */
+  .themes { display: grid; grid-template-columns: 300px 1fr; gap: 32px; align-items: start; }
+  .stage { position: sticky; top: 24px; border-radius: var(--radius); border: 1px solid var(--line); padding: 46px 0;
+    display: grid; place-items: center; background: linear-gradient(160deg, #4a6fb0, #8d6a9a 60%, #b0728a); }
+  .stage .name { position: absolute; }
+  .stage-wrap { display: flex; flex-direction: column; gap: 12px; }
+  .stage-meta { color: var(--muted); font-size: 14px; }
+  .stage-meta b { color: var(--text); }
+  .order { display: flex; gap: 6px; flex-wrap: wrap; }
+  .order button { flex: 1; min-width: 120px; }
+  .chip { background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 9px; padding: 8px 10px;
+    font: inherit; font-size: 13px; cursor: pointer; }
+  .chip[aria-pressed="true"] { border-color: var(--down); background: #1b2a33; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .sw { display: flex; flex-direction: column; gap: 10px; padding: 12px; text-align: left; }
+  .sw .dots { display: flex; gap: 5px; }
+  .sw .dots span { width: 16px; height: 16px; border-radius: 50%; border: 1px solid #ffffff22; }
+  .sw .tn { font-weight: 600; }
+  .sw .tf { color: var(--muted); font-size: 12px; }
+
+  /* shots */
+  .shots { display: grid; grid-template-columns: 1.15fr 1fr; gap: 22px; align-items: start; }
+  figure { margin: 0; }
+  figure img { width: 100%; display: block; border-radius: 12px; border: 1px solid var(--line); }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 10px; }
+
+  /* steps */
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .steps h3 { margin: 0 0 10px; font-size: 18px; }
+  ol { padding-left: 20px; margin: 0; color: var(--muted); }
+  ol li { margin-bottom: 8px; } ol li b { color: var(--text); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  td { padding: 10px 0; border-bottom: 1px solid #1f2027; vertical-align: top; }
+  td:first-child { color: var(--muted); width: 38%; padding-right: 16px; }
+
+  footer { border-top: 1px solid #1d1e24; padding: 32px 0 48px; color: var(--muted); font-size: 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+  @media (max-width: 860px) {
+    .hero, .themes, .shots, .steps { grid-template-columns: 1fr; }
+    .grid { grid-template-columns: 1fr 1fr; }
+    .stage { position: static; }
+    nav .links a:not(.gh) { display: none; }
+  }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="arr-dn" viewBox="0 0 9 12"><path d="M4.5 1v9.2M1.2 7l3.3 3.6L7.8 7" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="arr-up" viewBox="0 0 9 12"><path d="M4.5 11V1.8M1.2 5l3.3-3.6L7.8 5" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#">
+      <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#1e1e22"/><path d="M10 6v14M5 15l5 6 5-6" stroke="#4cc2ff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 26V12M17 17l5-6 5 6" stroke="#ffaa46" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      NetSpeed Widget
+    </a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#themes">Themes</a>
+      <a href="#install">Install</a>
+      <a class="gh" href="https://github.com/Ursader/netspeed-widget">GitHub</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <h1>Your network speed,<br><span class="d">â†“ down</span> and <span class="u">â†‘ up</span>, always in view.</h1>
+      <p class="lede">A tiny floating widget for Windows 11 that shows live download and upload speeds. It can also sit in the taskbar or draw the numbers right into its tray icon. Native Win32 in Rust, about 2&nbsp;MB of memory.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Ursader/netspeed-widget/releases/latest/download/netspeed-widget.exe">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v9M4 7l4 4 4-4M2 14h12"/></svg>
+          Download for Windows
+        </a>
+        <a class="btn ghost" href="https://github.com/Ursader/netspeed-widget">View source</a>
+      </div>
+      <p class="fine">Windows 10 and 11, 64-bit Â· single ~400 KB .exe Â· no installer Â· MIT licensed</p>
+    </div>
+    <div class="desk" aria-label="Preview of the widget on a desktop">
+      <div class="card-pos"><div class="widget big" id="hero-widget"></div></div>
+      <div class="taskbar">
+        <div class="widget" id="dock-widget" style="--w-bo:0;--w-bdo:0;width:96px;padding:0 4px"></div>
+        <div class="tb-icons"><i></i><i></i><i></i></div>
+        <div class="clock" id="clock">10:08 PM<br>12/18/2026</div>
+      </div>
+    </div>
+  </header>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Small, quiet, and out of your way</h2>
+    <p class="sub">It never takes focus, never asks for admin rights, and remembers where you left it.</p>
+    <div class="grid">
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="3"/></svg></div>
+        <h3>Floating widget</h3><p>A borderless, rounded, translucent card. Drag it anywhere; it snaps to screen edges and can stay on top without stealing focus.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="15" width="20" height="6" rx="1"/><path d="M14 18h5"/></svg></div>
+        <h3>Taskbar readout</h3><p>Dock a compact two-line readout inside the Windows 11 taskbar, next to the tray icons or on the left. It matches a light or dark taskbar.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 10h6M9 14h4"/></svg></div>
+        <h3>Live tray icon</h3><p>The tray icon itself shows the speeds, like <code>12K</code> over <code>1.5M</code>. Hover for the full numbers.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none" style="fill:var(--down)"/></svg></div>
+        <h3>12 themes + editor</h3><p>Pick a built-in theme or make your own with a live-preview editor: colours, opacity, border, corner radius, font.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></div>
+        <h3>Your order, your units</h3><p>Download first, upload first, or only one of them. MB/s or Mbps, auto-scaled. Refresh every 0.5 to 5 seconds.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 12h4l2-6 4 12 2-6h4"/></svg></div>
+        <h3>Accurate and light</h3><p>Reads hardware adapters only, so VPN traffic isn't counted twice, or pick one adapter. About 2 MB of RAM and no GPU.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="themes">
+  <div class="wrap">
+    <h2>Twelve themes, built in</h2>
+    <p class="sub">Click a theme to try it on the preview. In the app, the Theme Editor starts from any of these and saves your own as a small JSON file you can share.</p>
+    <div class="themes">
+      <div class="stage-wrap">
+        <div class="stage"><div class="widget big" id="theme-widget" style="transform:scale(1.4);transform-origin:center"></div></div>
+        <div class="stage-meta" id="theme-meta"></div>
+        <div class="order" role="group" aria-label="Display order">
+          <button class="chip" data-order="du" aria-pressed="true">â†“ then â†‘</button>
+          <button class="chip" data-order="ud" aria-pressed="false">â†‘ then â†“</button>
+          <button class="chip" data-order="d" aria-pressed="false">â†“ only</button>
+          <button class="chip" data-order="u" aria-pressed="false">â†‘ only</button>
+        </div>
+      </div>
+      <div class="swatches" id="swatches"></div>
+    </div>
+  </div>
+</section>
+
+<section id="screens">
+  <div class="wrap">
+    <h2>The real thing</h2>
+    <p class="sub">Screenshots from the app running on Windows 11.</p>
+    <div class="shots">
+      <figure><img src="img/editor.png" alt="The theme editor window with colour swatches, sliders, font settings and a live preview" loading="lazy">
+        <figcaption>The Theme Editor. Every change shows instantly on the widget, the taskbar and the tray icon.</figcaption></figure>
+      <div style="display:flex;flex-direction:column;gap:22px">
+        <figure><img src="img/themes.png" alt="All twelve built-in themes rendered by the app" loading="lazy">
+          <figcaption>All 12 built-in themes, rendered by the app's own renderer.</figcaption></figure>
+        <figure><img src="img/taskbar.png" style="max-width:330px;image-rendering:pixelated" alt="The speed readout docked inside the Windows taskbar" loading="lazy">
+          <figcaption>Docked in the taskbar, zoomed in.</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Get started</h2>
+    <p class="sub">There is nothing to install. Run the .exe and the widget appears in the bottom-right corner.</p>
+    <div class="steps">
+      <div>
+        <h3>Download</h3>
+        <ol>
+          <li><b>Download</b> <a href="https://github.com/Ursader/netspeed-widget/releases/latest/download/netspeed-widget.exe">netspeed-widget.exe</a> and put it anywhere, such as a Tools folder.</li>
+          <li><b>Run it.</b> Windows SmartScreen may warn about an unsigned app; choose <i>More info â†’ Run anyway</i>.</li>
+          <li><b>Right-click</b> the widget or tray icon for every option, including <i>Start with Windows</i>.</li>
+          <li><b>Show the tray icon:</b> Windows hides new tray icons at first. Drag it out of the ^ overflow onto the taskbar.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Or build from source</h3>
+        <pre><code>git clone https://github.com/Ursader/netspeed-widget
+cd netspeed-widget
+cargo build --release
+# target\release\netspeed-widget.exe</code></pre>
+        <p class="fine">Needs Rust with the MSVC toolchain. If linking fails with LNK1104, the folder path is too long: set <code>CARGO_TARGET_DIR</code> to a short path.</p>
+      </div>
+    </div>
+
+    <h3 style="margin:48px 0 8px;font-size:18px">Where things live</h3>
+    <table>
+      <tr><td>Settings and position</td><td><code>%APPDATA%\NetSpeedWidget\config.json</code></td></tr>
+      <tr><td>Custom themes</td><td><code>%APPDATA%\NetSpeedWidget\themes\*.json</code></td></tr>
+      <tr><td>Start with Windows</td><td><code>HKCU\â€¦\CurrentVersion\Run\NetSpeedWidget</code></td></tr>
+      <tr><td>Open the editor directly</td><td><code>netspeed-widget.exe --theme-editor</code></td></tr>
+      <tr><td>Uninstall</td><td>Turn off <i>Start with Windows</i>, exit, then delete the .exe and the folder above.</td></tr>
+    </table>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>
+    <span>NetSpeed Widget Â· MIT License</span>
+    <a href="https://github.com/Ursader/netspeed-widget">github.com/Ursader/netspeed-widget</a>
+  </footer>
+</div>
+
+<script>
+// Built-in themes, copied from src/theme.rs:
+// name, background, fill %, border, border %, radius, numbers, units, download, upload, font, weight
+const THEMES = [
+  ["Midnight", "1E1E22", 86, "4E4E56", 86, 12, "F0F0F3", "A0A0A8", "4CC2FF", "FFAA46", "Segoe UI", 600],
+  ["Daylight", "F3F3F3", 92, "C8C8C8", 100, 12, "1A1A1A", "5C5C5C", "005FB8", "C45600", "Segoe UI", 600],
+  ["Nord", "2E3440", 92, "4C566A", 100, 10, "ECEFF4", "7B88A1", "88C0D0", "EBCB8B", "Segoe UI", 600],
+  ["Dracula", "282A36", 92, "44475A", 100, 12, "F8F8F2", "6272A4", "8BE9FD", "FF79C6", "Segoe UI", 600],
+  ["Solarized Dark", "002B36", 92, "586E75", 70, 8, "FDF6E3", "839496", "268BD2", "CB4B16", "Segoe UI", 600],
+  ["Solarized Light", "FDF6E3", 94, "93A1A1", 80, 8, "073642", "657B83", "268BD2", "D33682", "Segoe UI", 600],
+  ["Gruvbox", "282828", 92, "504945", 100, 6, "EBDBB2", "A89984", "83A598", "FE8019", "Bahnschrift", 600],
+  ["Monokai", "272822", 92, "49483E", 100, 6, "F8F8F2", "75715E", "66D9EF", "F92672", "Consolas", 700],
+  ["Catppuccin Mocha", "1E1E2E", 90, "45475A", 100, 14, "CDD6F4", "9399B2", "89B4FA", "FAB387", "Segoe UI", 600],
+  ["Tokyo Night", "1A1B26", 90, "3B4261", 100, 12, "C0CAF5", "565F89", "7AA2F7", "BB9AF7", "Segoe UI", 600],
+  ["Terminal", "000000", 88, "00FF41", 40, 2, "00FF41", "00A82B", "00FF41", "B6FFC4", "Consolas", 700],
+  ["High Contrast", "000000", 100, "FFFFFF", 100, 0, "FFFFFF", "C0C0C0", "00FFFF", "FFFF00", "Segoe UI", 700],
+];
+
+function applyTheme(el, t) {
+  const [, bg, bo, border, bdo, r, val, unit, down, up, font, weight] = t;
+  const s = el.style;
+  s.setProperty("--w-bg", "#" + bg); s.setProperty("--w-bo", bo / 100);
+  s.setProperty("--w-border", "#" + border); s.setProperty("--w-bdo", bdo / 100);
+  s.setProperty("--w-r", r + "px");
+  s.setProperty("--w-val", "#" + val); s.setProperty("--w-unit", "#" + unit);
+  s.setProperty("--w-down", "#" + down); s.setProperty("--w-up", "#" + up);
+  s.setProperty("--w-font", `"${font}"`); s.setProperty("--w-weight", weight);
+}
+
+// Same formatting rule as the app: 3 significant digits, auto-scaled units.
+function fmt(bytesPerSec, bits) {
+  let v = bits ? bytesPerSec * 8 : bytesPerSec;
+  const base = bits ? 1000 : 1024;
+  const units = bits ? ["bps", "Kbps", "Mbps", "Gbps"] : ["B/s", "KB/s", "MB/s", "GB/s"];
+  let i = 0;
+  while (v >= base * 0.9995 && i < units.length - 1) { v /= base; i++; }
+  const n = i === 0 ? Math.round(v).toString() : v >= 99.95 ? v.toFixed(0) : v >= 9.995 ? v.toFixed(1) : v.toFixed(2);
+  return [n, units[i]];
+}
+
+let order = "du";
+function rowsFor(o) { return { du: ["d", "u"], ud: ["u", "d"], d: ["d"], u: ["u"] }[o]; }
+function build(el, o) {
+  el.innerHTML = rowsFor(o).map(k =>
+    `<div class="row ${k === "d" ? "dn" : "upr"}" data-k="${k}"><svg><use href="#arr-${k === "d" ? "dn" : "up"}"/></svg><span class="num"></span><span class="unit"></span></div>`
+  ).join("");
+}
+
+// Simulated traffic: a download that ramps and settles, a lighter upload.
+let tick = 0, down = 2.1e6, up = 180e3;
+function step() {
+  tick++;
+  const burst = (Math.sin(tick / 5) + 1) / 2;
+  down = Math.max(800, down * 0.6 + (burst * 9e6 + Math.random() * 1.5e6) * 0.4);
+  up = Math.max(300, up * 0.6 + (burst * 0.6e6 + Math.random() * 0.25e6) * 0.4);
+}
+function paint() {
+  for (const [id, bits] of [["hero-widget", false], ["dock-widget", true], ["theme-widget", false]]) {
+    const el = document.getElementById(id);
+    el.querySelectorAll(".row").forEach(row => {
+      const [n, u] = fmt(row.dataset.k === "d" ? down : up, bits);
+      row.querySelector(".num").textContent = n;
+      row.querySelector(".unit").textContent = u;
+    });
+  }
+}
+
+const hero = document.getElementById("hero-widget");
+const dock = document.getElementById("dock-widget");
+const stage = document.getElementById("theme-widget");
+[hero, dock, stage].forEach(el => build(el, "du"));
+dock.style.setProperty("--w-val", "#fff"); dock.style.setProperty("--w-unit", "#b9b9c4");
+
+const meta = document.getElementById("theme-meta");
+const sw = document.getElementById("swatches");
+function select(i) {
+  const t = THEMES[i];
+  applyTheme(stage, t);
+  meta.innerHTML = `<b>${t[0]}</b> Â· ${t[10]} ${t[11] >= 700 ? "Bold" : "Semibold"} Â· ${t[2]}% fill Â· ${t[5]} px corners`;
+  sw.querySelectorAll(".sw").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+}
+THEMES.forEach((t, i) => {
+  const b = document.createElement("button");
+  b.className = "chip sw";
+  b.innerHTML = `<span class="tn">${t[0]}</span><span class="dots">${[1, 6, 8, 9].map(k => `<span style="background:#${t[k]}"></span>`).join("")}</span><span class="tf">${t[10]}</span>`;
+  b.onclick = () => select(i);
+  sw.appendChild(b);
+});
+select(0);
+applyTheme(hero, THEMES[0]);
+
+document.querySelectorAll("[data-order]").forEach(b => b.onclick = () => {
+  order = b.dataset.order;
+  document.querySelectorAll("[data-order]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  build(stage, order); paint();
+});
+
+// Hero widget slowly cycles through themes.
+let heroTheme = 0;
+setInterval(() => { heroTheme = (heroTheme + 1) % THEMES.length; applyTheme(hero, THEMES[heroTheme]); }, 3500);
+
+const clock = document.getElementById("clock");
+function setClock() {
+  const d = new Date();
+  clock.innerHTML = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "<br>" + d.toLocaleDateString();
+}
+setClock(); setInterval(setClock, 30000);
+
+step(); paint();
+setInterval(() => { step(); paint(); }, 1000);
+</script>
+</body>
+</html>
