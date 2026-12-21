@@ -1,10 +1,12 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NetSpeed Widget â€” live network speed for Windows 11</title>
+<title>NetSpeed Widget — live network speed for Windows 11</title>
 <meta name="description" content="A tiny floating network speed monitor for Windows 11. Native Win32, about 2 MB of RAM, 12 themes, taskbar and tray readouts.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231e1e22'/><path d='M10 6v14M5 15l5 6 5-6' stroke='%234cc2ff' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M22 26V12M17 17l5-6 5 6' stroke='%23ffaa46' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <style>
   :root {
@@ -149,6 +151,7 @@
     <div class="links">
       <a href="#features">Features</a>
       <a href="#themes">Themes</a>
+      <a href="#security">Security</a>
       <a href="#install">Install</a>
       <a class="gh" href="https://github.com/Ursader/netspeed-widget">GitHub</a>
     </div>
@@ -156,7 +159,7 @@
 
   <header class="hero">
     <div>
-      <h1>Your network speed,<br><span class="d">â†“ down</span> and <span class="u">â†‘ up</span>, always in view.</h1>
+      <h1>Your network speed,<br><span class="d">↓ down</span> and <span class="u">↑ up</span>, always in view.</h1>
       <p class="lede">A tiny floating widget for Windows 11 that shows live download and upload speeds. It can also sit in the taskbar or draw the numbers right into its tray icon. Native Win32 in Rust, about 2&nbsp;MB of memory.</p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/Ursader/netspeed-widget/releases/latest/download/netspeed-widget.exe">
@@ -165,7 +168,7 @@
         </a>
         <a class="btn ghost" href="https://github.com/Ursader/netspeed-widget">View source</a>
       </div>
-      <p class="fine">Windows 10 and 11, 64-bit Â· single ~400 KB .exe Â· no installer Â· MIT licensed</p>
+      <p class="fine">Windows 10 and 11, 64-bit · v0.2.0 · single ~500 KB .exe · no installer · MIT licensed</p>
     </div>
     <div class="desk" aria-label="Preview of the widget on a desktop">
       <div class="card-pos"><div class="widget big" id="hero-widget"></div></div>
@@ -208,10 +211,10 @@
         <div class="stage"><div class="widget big" id="theme-widget" style="transform:scale(1.4);transform-origin:center"></div></div>
         <div class="stage-meta" id="theme-meta"></div>
         <div class="order" role="group" aria-label="Display order">
-          <button class="chip" data-order="du" aria-pressed="true">â†“ then â†‘</button>
-          <button class="chip" data-order="ud" aria-pressed="false">â†‘ then â†“</button>
-          <button class="chip" data-order="d" aria-pressed="false">â†“ only</button>
-          <button class="chip" data-order="u" aria-pressed="false">â†‘ only</button>
+          <button class="chip" data-order="du" aria-pressed="true">↓ then ↑</button>
+          <button class="chip" data-order="ud" aria-pressed="false">↑ then ↓</button>
+          <button class="chip" data-order="d" aria-pressed="false">↓ only</button>
+          <button class="chip" data-order="u" aria-pressed="false">↑ only</button>
         </div>
       </div>
       <div class="swatches" id="swatches"></div>
@@ -236,6 +239,21 @@
   </div>
 </section>
 
+<section id="security">
+  <div class="wrap">
+    <h2>Private and safe by design</h2>
+    <p class="sub">What the app does, and what it never does.</p>
+    <div class="grid">
+      <div class="feat"><h3>Never goes online</h3><p>It reads the byte counters Windows already keeps. It makes no connections and has no telemetry, ads or updater.</p></div>
+      <div class="feat"><h3>No admin rights</h3><p>It writes its settings to your own AppData folder, plus one startup entry if you turn on <i>Start with Windows</i>.</p></div>
+      <div class="feat"><h3>System DLLs only</h3><p>Libraries load only from the Windows system folder, so a malicious DLL dropped next to the .exe is ignored.</p></div>
+      <div class="feat"><h3>Safe theme sharing</h3><p>Themes are plain data and can't run anything. Every value in a theme file is checked and limited when it loads.</p></div>
+      <div class="feat"><h3>Nothing else to install</h3><p>Everything it needs is built in, including the C runtime, so it also starts on a clean Windows PC.</p></div>
+      <div class="feat"><h3>Checked dependencies</h3><p>All libraries were checked against the OSV vulnerability database in December 2026, with no known issues found.</p></div>
+    </div>
+  </div>
+</section>
+
 <section id="install">
   <div class="wrap">
     <h2>Get started</h2>
@@ -245,7 +263,7 @@
         <h3>Download</h3>
         <ol>
           <li><b>Download</b> <a href="https://github.com/Ursader/netspeed-widget/releases/latest/download/netspeed-widget.exe">netspeed-widget.exe</a> and put it anywhere, such as a Tools folder.</li>
-          <li><b>Run it.</b> Windows SmartScreen may warn about an unsigned app; choose <i>More info â†’ Run anyway</i>.</li>
+          <li><b>Run it.</b> Windows SmartScreen may warn about an unsigned app; choose <i>More info → Run anyway</i>.</li>
           <li><b>Right-click</b> the widget or tray icon for every option, including <i>Start with Windows</i>.</li>
           <li><b>Show the tray icon:</b> Windows hides new tray icons at first. Drag it out of the ^ overflow onto the taskbar.</li>
         </ol>
@@ -264,7 +282,7 @@ cargo build --release
     <table>
       <tr><td>Settings and position</td><td><code>%APPDATA%\NetSpeedWidget\config.json</code></td></tr>
       <tr><td>Custom themes</td><td><code>%APPDATA%\NetSpeedWidget\themes\*.json</code></td></tr>
-      <tr><td>Start with Windows</td><td><code>HKCU\â€¦\CurrentVersion\Run\NetSpeedWidget</code></td></tr>
+      <tr><td>Start with Windows</td><td><code>HKCU\…\CurrentVersion\Run\NetSpeedWidget</code></td></tr>
       <tr><td>Open the editor directly</td><td><code>netspeed-widget.exe --theme-editor</code></td></tr>
       <tr><td>Uninstall</td><td>Turn off <i>Start with Windows</i>, exit, then delete the .exe and the folder above.</td></tr>
     </table>
@@ -273,7 +291,7 @@ cargo build --release
 
 <div class="wrap">
   <footer>
-    <span>NetSpeed Widget Â· MIT License</span>
+    <span>NetSpeed Widget · MIT License</span>
     <a href="https://github.com/Ursader/netspeed-widget">github.com/Ursader/netspeed-widget</a>
   </footer>
 </div>
@@ -356,7 +374,7 @@ const sw = document.getElementById("swatches");
 function select(i) {
   const t = THEMES[i];
   applyTheme(stage, t);
-  meta.innerHTML = `<b>${t[0]}</b> Â· ${t[10]} ${t[11] >= 700 ? "Bold" : "Semibold"} Â· ${t[2]}% fill Â· ${t[5]} px corners`;
+  meta.innerHTML = `<b>${t[0]}</b> · ${t[10]} ${t[11] >= 700 ? "Bold" : "Semibold"} · ${t[2]}% fill · ${t[5]} px corners`;
   sw.querySelectorAll(".sw").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
 }
 THEMES.forEach((t, i) => {
